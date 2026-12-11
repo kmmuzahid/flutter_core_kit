@@ -355,12 +355,7 @@ class _CkTextFieldState extends State<CkTextField> {
               final length = cleanedText.length;
               if (length <= widget.maxLength!) {
                 setState(() => lengthCount = length);
-                return newValue.copyWith(
-                  text: newValue.text,
-                  selection: TextSelection.collapsed(
-                    offset: newValue.text.length,
-                  ),
-                );
+                return newValue;
               }
               return oldValue;
             }
@@ -373,12 +368,7 @@ class _CkTextFieldState extends State<CkTextField> {
               if (words <= widget.maxWords! ||
                   newValue.text.length < oldValue.text.length) {
                 setState(() => wordCount = words);
-                return newValue.copyWith(
-                  text: newValue.text,
-                  selection: TextSelection.collapsed(
-                    offset: newValue.text.length,
-                  ),
-                );
+                return newValue;
               }
             }
 

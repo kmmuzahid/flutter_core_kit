@@ -1,3 +1,13 @@
+## 1.1.7
+
+* **Text Field Cursor Position Fix (`CkTextField`, `CkMultilineTextField`)**:
+  * Fixed an issue where the text cursor jumped to the end of the text field when inserting text in the middle of a sentence while `maxLength` or `maxWords` was configured.
+  * Updated the `maxLength` / `maxWords` `TextInputFormatter` in `CkTextField` and `CkMultilineTextField` to return `newValue` directly, preserving `newValue.selection` instead of collapsing the cursor to `newValue.text.length`.
+* **Phone Number Field Compatibility (`CkPhoneNumberTextField`)**:
+  * Updated `searchFieldInputDecoration` and its `OutlineInputBorder` to use `package:material_ui/material_ui.dart` directly, resolving an `InputDecoration` type mismatch with `intl_phone_field_v2` and removing a deprecated `package:flutter/material.dart` import.
+* **Test Coverage**:
+  * Added widget tests in `test/text_field_cursor_test.dart` verifying cursor position preservation on mid-text insertion for both `CkTextField` and `CkMultilineTextField` with `maxLength` and `maxWords`.
+
 ## 1.1.6
 
 * **Dynamic Context & Theme Reactivity (`CoreKitConfig`)**:

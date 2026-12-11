@@ -342,12 +342,7 @@ class _CkMultilineTextFieldState extends State<CkMultilineTextField> {
                         setState(() {
                           lengthCount = length;
                         });
-                        return TextEditingValue(
-                          text: newValue.text,
-                          selection: TextSelection.collapsed(
-                            offset: newValue.text.length,
-                          ),
-                        );
+                        return newValue;
                       }
                       return oldValue;
                     }
@@ -360,12 +355,7 @@ class _CkMultilineTextFieldState extends State<CkMultilineTextField> {
                       setState(() {
                         wordCount = words;
                       });
-                      return TextEditingValue(
-                        text: newValue.text,
-                        selection: TextSelection.collapsed(
-                          offset: newValue.text.length,
-                        ),
-                      );
+                      return newValue;
                     }
                     return oldValue;
                   }),

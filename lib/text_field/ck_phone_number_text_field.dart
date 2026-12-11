@@ -9,9 +9,6 @@ import 'package:core_kit/core_kit_internal.dart';
 import 'package:core_kit/text_field/input_formatters/input_helper.dart';
 import 'package:core_kit/text_field/input_formatters/phone_input_formater.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart'
-    as material
-    show InputDecoration, OutlineInputBorder;
 import 'package:flutter/services.dart';
 import 'package:intl_phone_field_v2/countries.dart';
 import 'package:intl_phone_field_v2/country_picker_dialog.dart';
@@ -241,7 +238,7 @@ class _CkPhoneNumberTextFieldState extends State<CkPhoneNumberTextField> {
               widget.pickerDialogStyle ??
               PickerDialogStyle(
                 backgroundColor: coreKitInstance.theme.scaffoldBackgroundColor,
-                searchFieldInputDecoration: material.InputDecoration(
+                searchFieldInputDecoration: InputDecoration(
                   hintText: widget.hint,
                   hintStyle:
                       widget.hintStyle ??
@@ -263,7 +260,7 @@ class _CkPhoneNumberTextFieldState extends State<CkPhoneNumberTextField> {
                         textColor: _hintColor(),
                       ),
                   suffixIcon: const Icon(Icons.search),
-                  border: material.OutlineInputBorder(
+                  border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
