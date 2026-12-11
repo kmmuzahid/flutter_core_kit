@@ -1,3 +1,8 @@
+## 1.1.8
+
+* **Dependency Constraint Fix (`CkPhoneNumberTextField`)**:
+  * Updated `intl_phone_field_v2` to `^4.0.6` and `material_ui` to `^1.13.0` in `pubspec.yaml` so `PickerDialogStyle.searchFieldInputDecoration` consistently resolves `package:material_ui` `InputDecoration` across all consumer apps.
+
 ## 1.1.7
 
 * **Text Field Cursor Position Fix (`CkTextField`, `CkMultilineTextField`)**:
