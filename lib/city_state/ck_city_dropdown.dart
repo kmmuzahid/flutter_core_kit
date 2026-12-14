@@ -5,6 +5,8 @@
  */
 
 import 'package:core_kit/city_state/ck_state_dropdown.dart';
+import 'package:core_kit/city_state/state_data.dart';
+import 'package:core_kit/city_state/us_cities_data.dart';
 import 'package:core_kit/dropdown/ck_drop_down.dart';
 import 'package:core_kit/text/ck_text.dart';
 import 'package:core_kit/text_field/ck_text_field.dart';
@@ -61,6 +63,10 @@ class CkCityDropDown extends StatelessWidget {
     this.borderWidth = 1.2,
     this.dropDownType = CkDropDownType.menu,
     this.menuMaxHeight,
+    this.enableSearch,
+    this.searchHint = 'Search city...',
+    this.includeInitialCityIfMissing = false,
+    this.extraCities,
   });
   final String selectedState;
   final String selectedCountry;
@@ -96,14 +102,77 @@ class CkCityDropDown extends StatelessWidget {
   final Color? menuBorderColor;
   final double? menuMaxHeight;
 
+  /// Whether to show a searchable picker dialog.
+  /// When `null`, defaults to `true` if the city list has more than 20 items.
+  final bool? enableSearch;
+
+  /// Placeholder text shown in the search input when [enableSearch] is enabled.
+  final String searchHint;
+
+  /// When `true` and [initalCity] is not present in the dataset, appends
+  /// [initalCity] to the list so it can still be displayed and selected.
+  final bool includeInitialCityIfMissing;
+
+  /// Optional additional city/town names to merge into the dropdown list.
+  final List<String>? extraCities;
+
   @override
   Widget build(BuildContext context) {
-    final city =
-        getTheCities(
-            country: selectedCountry,
-            state: selectedState,
-          ).map((e) => MapEntry(e, e)).toList()
-          ..sort((a, b) => a.key.compareTo(b.key));
+    final baseCities = getTheCities(
+      country: selectedCountry,
+      state: selectedState,
+    );
+
+    final List<String> mergedCities;
+    final hasExtra = extraCities != null && extraCities!.isNotEmpty;
+    final shouldIncludeMissingInitial =
+        includeInitialCityIfMissing &&
+        initalCity != null &&
+        initalCity!.trim().isNotEmpty;
+
+    if (hasExtra || shouldIncludeMissingInitial) {
+      final seen = <String>{};
+      final combined = <String>[];
+      void addCity(String raw) {
+        final trimmed = raw.trim();
+        if (trimmed.isEmpty) return;
+        if (seen.add(trimmed.toLowerCase())) {
+          combined.add(trimmed);
+        }
+      }
+
+      for (final c in baseCities) {
+        addCity(c);
+      }
+      if (hasExtra) {
+        for (final c in extraCities!) {
+          addCity(c);
+        }
+      }
+      if (shouldIncludeMissingInitial) {
+        addCity(initalCity!);
+      }
+      combined.sort();
+      mergedCities = combined;
+    } else {
+      mergedCities = List<String>.from(baseCities)..sort();
+    }
+
+    final city = mergedCities.map((e) => MapEntry(e, e)).toList();
+
+    MapEntry<String, String>? resolvedInitialCity;
+    if (initalCity != null &&
+        initalCity!.trim().isNotEmpty &&
+        city.isNotEmpty) {
+      final target = initalCity!.trim().toLowerCase();
+      for (final entry in city) {
+        if (entry.key.trim().toLowerCase() == target) {
+          resolvedInitialCity = entry;
+          break;
+        }
+      }
+    }
+
     return CkDropDown<MapEntry<String, String>>(
       hint: hint,
       prefix: prefix,
@@ -117,15 +186,10 @@ class CkCityDropDown extends StatelessWidget {
       borderRadius: borderRadius,
       menuMaxHeight: menuMaxHeight,
       borderColor: borderColor,
-      initalValue: (initalCity != null && city.isNotEmpty)
-          ? city.firstWhere(
-              (element) =>
-                  element.key.trim().toLowerCase() ==
-                  initalCity!.trim().toLowerCase(),
-              orElse: () => city.first,
-            )
-          : null,
+      initalValue: resolvedInitialCity,
       enableInitalSelection: enableInitalSelection,
+      enableSearch: enableSearch ?? city.length > 20,
+      searchHint: searchHint,
       backgroundColor: backgroundColor,
       isRequired: isRequired,
       onChanged: (states) {
@@ -160,16 +224,38 @@ class CkCityDropDown extends StatelessWidget {
   }
 
   List<String> getTheCities({required String country, required String state}) {
-    if (country.isEmpty || state.isEmpty) {
+    if (country.trim().isEmpty || state.trim().isEmpty) {
       return [];
     }
+
+    if (StateAbbreviations.isUnitedStates(country)) {
+      final abbr = CkStateDropDown.getStateAbbreviation(
+        country,
+        state,
+        customAbbreviationMap,
+      );
+      if (abbr != null) {
+        return UsCitiesData.getCitiesForState(abbr);
+      }
+      return [];
+    }
+
     List<Map<String, dynamic>>? selectedCountryData;
+    final normalizedCountry = country.trim().toLowerCase();
 
     for (final countryData in allStatesWithCities) {
-      if (countryData is Map<String, dynamic> &&
-          countryData.containsKey(country)) {
-        selectedCountryData = countryData[country];
-        break;
+      if (countryData is Map<String, dynamic>) {
+        if (countryData.containsKey(country)) {
+          selectedCountryData = countryData[country];
+          break;
+        }
+        for (final entry in countryData.entries) {
+          if (entry.key.trim().toLowerCase() == normalizedCountry) {
+            selectedCountryData = entry.value;
+            break;
+          }
+        }
+        if (selectedCountryData != null) break;
       }
     }
 
@@ -186,7 +272,7 @@ class CkCityDropDown extends StatelessWidget {
           if (stateName.trim().toLowerCase() == searchState ||
               (stateAbbr != null &&
                   stateAbbr.trim().toLowerCase() == searchState)) {
-            return stateEntry.value;
+            return List<String>.from(stateEntry.value);
           }
         }
       }

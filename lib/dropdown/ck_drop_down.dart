@@ -59,6 +59,9 @@ class CkDropDown<T> extends StatefulWidget {
     this.menuBorderRadius = 8,
     this.footer,
     this.menuMaxHeight,
+    this.enableSearch = false,
+    this.searchHint = 'Search...',
+    this.searchMatcher,
   });
 
   final Widget? footer;
@@ -98,6 +101,9 @@ class CkDropDown<T> extends StatefulWidget {
   final Color? menuBorderColor;
   final double menuBorderRadius;
   final double? menuMaxHeight;
+  final bool enableSearch;
+  final String searchHint;
+  final bool Function(T item, String query)? searchMatcher;
 
   @override
   State<CkDropDown<T>> createState() => _CkDropDownState<T>();
@@ -138,6 +144,10 @@ class _CkDropDownState<T> extends State<CkDropDown<T>>
     var changed = false;
     if (widget.items != oldWidget.items) {
       _items = widget.items;
+      if (_selectedItem != null &&
+          !_items.any((item) => _itemsEqual(item, _selectedItem))) {
+        _selectedItem = _getInitialSelection();
+      }
       changed = true;
     }
     if (!_itemsEqual(widget.initalValue, oldWidget.initalValue)) {
@@ -197,7 +207,7 @@ class _CkDropDownState<T> extends State<CkDropDown<T>>
                   theme.inputDecorationTheme.border?.borderSide.color) ??
               coreKitInstance.outlineColor;
 
-    if (widget.dropDownType == CkDropDownType.menu) {
+    if (widget.dropDownType == CkDropDownType.menu || widget.enableSearch) {
       return _buildPopupMenuDropdown(context, borderColor);
     }
 
@@ -215,7 +225,11 @@ class _CkDropDownState<T> extends State<CkDropDown<T>>
       },
       builder: (FormFieldState<T> state) {
         return GestureDetector(
-          onTap: widget.disabled ? null : () => _showPopupMenu(context, state),
+          onTap: widget.disabled
+              ? null
+              : () => widget.enableSearch
+                    ? _showSearchableDialog(context, state)
+                    : _showPopupMenu(context, state),
           child: InputDecorator(
             decoration: _buildInputDecoration(
               context,
@@ -338,6 +352,47 @@ class _CkDropDownState<T> extends State<CkDropDown<T>>
             const PopupMenuDivider(),
         ],
       ],
+    );
+
+    if (selected != null) {
+      setState(() {
+        _selectedItem = selected;
+      });
+      state.didChange(selected);
+      widget.onChanged(selected);
+    }
+  }
+
+  Future<void> _showSearchableDialog(
+    BuildContext context,
+    FormFieldState<T> state,
+  ) async {
+    final renderBox = context.findRenderObject() as RenderBox?;
+    final dialogWidth =
+        widget.menuWidth ??
+        renderBox?.size.width ??
+        MediaQuery.of(context).size.width * 0.85;
+
+    final selected = await showDialog<T>(
+      context: context,
+      builder: (dialogContext) => _SearchableDropDownDialog<T>(
+        items: _items,
+        selectedItem: _selectedItem,
+        searchHint: widget.searchHint,
+        searchMatcher: widget.searchMatcher,
+        nameBuilder: widget.nameBuilder,
+        backgroundColor:
+            widget.menuBackgroundColor ?? coreKitInstance.surfaceBG,
+        borderColor: widget.menuBorderColor,
+        borderRadius: widget.borderRadius ?? widget.menuBorderRadius,
+        width: dialogWidth,
+        maxHeight:
+            widget.menuMaxHeight ?? (MediaQuery.of(context).size.height * 0.6),
+        isSeparated: widget.isSeparated,
+        itemAlignment: widget.menuItemAlignment,
+        itemPadding: widget.itemPadding,
+        itemsEqual: _itemsEqual,
+      ),
     );
 
     if (selected != null) {
@@ -561,5 +616,167 @@ class _BorderLoaderPainter extends CustomPainter {
     return oldDelegate.progress != progress ||
         oldDelegate.color != color ||
         oldDelegate.inputBorder != inputBorder;
+  }
+}
+
+class _SearchableDropDownDialog<T> extends StatefulWidget {
+  const _SearchableDropDownDialog({
+    required this.items,
+    required this.selectedItem,
+    required this.searchHint,
+    required this.nameBuilder,
+    required this.backgroundColor,
+    required this.borderRadius,
+    required this.width,
+    required this.maxHeight,
+    required this.isSeparated,
+    required this.itemsEqual,
+    this.searchMatcher,
+    this.borderColor,
+    this.itemAlignment,
+    this.itemPadding,
+  });
+
+  final List<T> items;
+  final T? selectedItem;
+  final String searchHint;
+  final bool Function(T item, String query)? searchMatcher;
+  final Widget Function(CkDropDownNameBuilderProperty<T> property) nameBuilder;
+  final Color backgroundColor;
+  final Color? borderColor;
+  final double borderRadius;
+  final double width;
+  final double maxHeight;
+  final bool isSeparated;
+  final AlignmentGeometry? itemAlignment;
+  final EdgeInsets? itemPadding;
+  final bool Function(T? a, T? b) itemsEqual;
+
+  @override
+  State<_SearchableDropDownDialog<T>> createState() =>
+      _SearchableDropDownDialogState<T>();
+}
+
+class _SearchableDropDownDialogState<T>
+    extends State<_SearchableDropDownDialog<T>> {
+  final TextEditingController _searchController = TextEditingController();
+  late List<T> _filteredItems;
+
+  @override
+  void initState() {
+    super.initState();
+    _filteredItems = widget.items;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool _defaultMatcher(T item, String query) {
+    final label = item is MapEntry ? item.key.toString() : item.toString();
+    return label.toLowerCase().contains(query);
+  }
+
+  void _onSearchChanged(String rawQuery) {
+    final query = rawQuery.trim().toLowerCase();
+    setState(() {
+      if (query.isEmpty) {
+        _filteredItems = widget.items;
+      } else {
+        final matcher = widget.searchMatcher ?? _defaultMatcher;
+        _filteredItems = widget.items
+            .where((item) => matcher(item, query))
+            .toList();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: widget.backgroundColor,
+      insetPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 24.h),
+      shape: RoundedRectangleBorder(
+        side: widget.borderColor != null
+            ? BorderSide(color: widget.borderColor!)
+            : BorderSide.none,
+        borderRadius: BorderRadius.circular(widget.borderRadius),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: widget.width,
+          maxHeight: widget.maxHeight,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(12.w, 12.h, 12.w, 8.h),
+              child: TextField(
+                controller: _searchController,
+                autofocus: true,
+                onChanged: _onSearchChanged,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: widget.searchHint,
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            _onSearchChanged('');
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
+              ),
+            ),
+            Flexible(
+              child: _filteredItems.isEmpty
+                  ? Padding(
+                      padding: EdgeInsets.all(24.w),
+                      child: const CkText(text: 'No results found'),
+                    )
+                  : widget.isSeparated
+                  ? ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _filteredItems.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: _buildItem,
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: _filteredItems.length,
+                      itemBuilder: _buildItem,
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildItem(BuildContext context, int index) {
+    final item = _filteredItems[index];
+    final isSelected = widget.itemsEqual(item, widget.selectedItem);
+    return InkWell(
+      onTap: () => Navigator.of(context).pop(item),
+      child: Container(
+        width: double.infinity,
+        alignment: widget.itemAlignment ?? Alignment.centerLeft,
+        padding:
+            widget.itemPadding ??
+            EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        child: widget.nameBuilder(
+          CkDropDownNameBuilderProperty(item: item, isSelected: isSelected),
+        ),
+      ),
+    );
   }
 }

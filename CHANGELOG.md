@@ -1,3 +1,18 @@
+## 1.1.9
+
+* **Complete US Cities & Towns Dataset (`CkCityDropDown`, `CkStateDropDown`)**:
+  * Replaced the ~20-city US subset from `flutter_country_state` with a complete, deduplicated, alphabetically sorted US cities & towns dataset (`UsCitiesData`, sourced from the US Census Bureau 2023 Gazetteer) covering all 50 US states plus `District of Columbia` (31,824 places) with lazy per-state caching.
+  * Aligned `CkStateDropDown.getStates` to include `District of Columbia` alongside all 50 US states and standardized US country alias matching (`'United States of America'`, `'United States'`, `'US'`, `'USA'`) via `StateAbbreviations.isUnitedStates`.
+  * Preserved existing `flutter_country_state` behavior for all non-US countries and support for both full state names and 2-letter abbreviations.
+* **Searchable City & Dropdown Picker (`CkDropDown`, `CkCityDropDown`)**:
+  * Added `enableSearch`, `searchHint`, and `searchMatcher` to `CkDropDown` with a virtualized searchable dialog for large item lists.
+  * Enabled searchable picking by default in `CkCityDropDown` when a state's city list has more than 20 items (overridable via `enableSearch`).
+* **Initial City Fallback Fix & Custom City Support (`CkCityDropDown`)**:
+  * Removed the `city.first` fallback when `initalCity` is not found in the list so unmatched cities remain unselected (`null`) instead of displaying the wrong city.
+  * Added `includeInitialCityIfMissing` and `extraCities` parameters to optionally display or merge custom/unincorporated town names.
+* **Test Coverage**:
+  * Added unit and widget tests in `test/city_state_dropdown_test.dart` covering all 51 US jurisdictions, small/major towns, state/country aliases, `initalCity` fallback behavior, `includeInitialCityIfMissing`, `extraCities`, and searchable filtering on large states (`CA`, `TX`).
+
 ## 1.1.8
 
 * **Dependency Constraint Fix (`CkPhoneNumberTextField`)**:

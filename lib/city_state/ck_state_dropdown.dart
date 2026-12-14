@@ -285,16 +285,29 @@ class CkStateDropDown extends StatelessWidget {
   }
 
   List<String> getStates({required String country}) {
-    if (country.isEmpty) {
+    if (country.trim().isEmpty) {
       return [];
     }
+    if (StateAbbreviations.isUnitedStates(country)) {
+      return StateAbbreviations.usStates.keys.toList()..sort();
+    }
+
     List<Map<String, dynamic>>? selectedCountryData;
+    final normalizedCountry = country.trim().toLowerCase();
 
     for (final countryData in allStatesWithCities) {
-      if (countryData is Map<String, dynamic> &&
-          countryData.containsKey(country)) {
-        selectedCountryData = countryData[country];
-        break;
+      if (countryData is Map<String, dynamic>) {
+        if (countryData.containsKey(country)) {
+          selectedCountryData = countryData[country];
+          break;
+        }
+        for (final entry in countryData.entries) {
+          if (entry.key.trim().toLowerCase() == normalizedCountry) {
+            selectedCountryData = entry.value;
+            break;
+          }
+        }
+        if (selectedCountryData != null) break;
       }
     }
 

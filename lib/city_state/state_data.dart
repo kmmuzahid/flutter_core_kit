@@ -90,15 +90,20 @@ class StateAbbreviations {
     'Tasmania': 'TAS',
   };
 
+  static bool isUnitedStates(String country) {
+    final c = country.trim().toLowerCase();
+    return c == 'united states' ||
+        c == 'us' ||
+        c == 'usa' ||
+        c == 'united states of america';
+  }
+
   static String? getAbbreviation(String country, String state) {
     final c = country.trim().toLowerCase();
     final s = state.trim().toLowerCase();
 
     Map<String, String>? targetMap;
-    if (c == 'united states' ||
-        c == 'us' ||
-        c == 'usa' ||
-        c == 'united states of america') {
+    if (isUnitedStates(country)) {
       targetMap = usStates;
     } else if (c == 'canada') {
       targetMap = canadaProvinces;
